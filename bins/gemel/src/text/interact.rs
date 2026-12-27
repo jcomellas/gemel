@@ -437,7 +437,7 @@ impl Text {
                 Key::Start => {
                     self.new_line();
                     let mut all: VecDeque<Entry> = std::mem::take(&mut prev).into();
-                    all.extend(ril.drain(..));
+                    all.append(&mut ril);
                     ril = all;
                 }
                 Key::End => {
