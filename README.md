@@ -77,6 +77,10 @@ draft release:
   `gemel` and `gemel-fsmonitor` in `Program Files\Gemel`, with a Start
   menu entry. `gemel-gui` opens no console; for the command line and the
   text interface, run `gemel`.
+- **Linux, the command line alone:** `gemel-<version>-linux-x86_64.tar.gz`,
+  with `gemel` and `gemel-fsmonitor`, for servers and anything else without
+  a desktop. It needs glibc 2.35 or newer too. Unpack it, and copy both
+  programs to `/usr/local/bin`.
 - **Linux, as an AppImage:** `Gemel-<version>-x86_64.AppImage`, for
   systems with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36
   and later). Make it executable (`chmod +x`) and run it. Without FUSE,
