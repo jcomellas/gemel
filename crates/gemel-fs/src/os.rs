@@ -199,10 +199,12 @@ pub fn is_apple_double_file(file: &[u8], rsrc: bool) -> bool {
     rsrc && file.len() > 2 && file.starts_with(b"._")
 }
 
-/// `Os.allChildrenOf`: a directory's entries; none if it is gone.
+/// `Os.allChildrenOf`: a directory's entries, the last one read first, as
+/// OCaml's loop leaves them; none if it is gone. The order shows where names
+/// are equal but for case: messages name the last one read.
 pub fn all_children_of(fspath: &Fspath, path: &Path<Local>) -> Result<Vec<Name>, Error> {
     match fs::read_dir(&fspath.concat(path)) {
-        Ok(names) => names.into_iter().map(Name::from_bytes).collect(),
+        Ok(names) => names.into_iter().rev().map(Name::from_bytes).collect(),
         // Windows reports an empty directory as missing to FindFirstFile.
         Err(e) if e.error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
         Err(e) => Err(e.to_transient("scanning directory")),

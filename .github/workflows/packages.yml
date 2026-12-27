@@ -135,10 +135,29 @@ jobs:
           echo "glibc needed: $need"
           test "$(printf '%s\n' "$need" GLIBC_2.35 | sort -V | tail -1)" = GLIBC_2.35
           scripts/smoke-linux-gui.sh "$img" --appimage-extract-and-run
+      # The command line alone: a sync with the unpacked programs, and that
+      # they are the ones whose glibc was checked.
+      - run: |
+          tar -xzf target/package/gemel-*-linux-x86_64.tar.gz -C "$RUNNER_TEMP"
+          d=$(echo "$RUNNER_TEMP"/gemel-*-linux-x86_64)
+          "$d/gemel-fsmonitor" -version </dev/null | grep '^VERSION '
+          for f in LICENSE NOTICE THIRD-PARTY-LICENSES; do test -s "$d/$f"; done
+          cmp "$d/gemel" squashfs-root/usr/bin/gemel
+          cmp "$d/gemel-fsmonitor" squashfs-root/usr/bin/gemel-fsmonitor
+          export UNISON=$RUNNER_TEMP/unison
+          mkdir -p "$UNISON" "$RUNNER_TEMP/a" "$RUNNER_TEMP/b"
+          echo hello > "$RUNNER_TEMP/a/file"
+          "$d/gemel" "$RUNNER_TEMP/a" "$RUNNER_TEMP/b" -batch -ui text
+          cmp "$RUNNER_TEMP/a/file" "$RUNNER_TEMP/b/file"
       - uses: actions/upload-artifact@v4
         with:
           name: package-appimage
           path: target/package/Gemel-*-x86_64.AppImage
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-linux-cli
+          path: target/package/gemel-*-linux-x86_64.tar.gz
           if-no-files-found: error
       # For the Flatpak's job, whose container has no cargo.
       - uses: actions/upload-artifact@v4

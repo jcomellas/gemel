@@ -282,6 +282,17 @@ fn temp_names_and_children() {
     let children = os::children_of(&d.1, &Path::empty(), &names, &rsrc).unwrap();
     assert_eq!(children.len(), 1);
     assert!(os::all_children_of(&d.1, &path("nope")).unwrap().is_empty());
+    // The last entry read comes first, as in OCaml.
+    let mut read: Vec<Vec<u8>> = gemel_fs::fs::read_dir(&d.1.concat(&path(""))).unwrap();
+    read.reverse();
+    let all = os::all_children_of(&d.1, &path("")).unwrap();
+    assert!(all.len() > 1);
+    assert_eq!(
+        all.iter()
+            .map(|n| n.as_bytes().to_vec())
+            .collect::<Vec<_>>(),
+        read
+    );
 }
 
 #[test]

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds gemel's AppImage, for this machine's architecture (x86_64 or
-# aarch64).
+# Builds gemel's AppImage, and an archive of the command line alone, for
+# this machine's architecture (x86_64 or aarch64).
 #
 #   scripts/package-appimage.sh [OUTPUT-DIR]     # default target/package
 #
@@ -10,7 +10,9 @@
 # gemel and gemel-fsmonitor, the desktop entry, the metadata and the
 # notices, and runs gemel-gui. It links the system's C library, so it runs
 # where glibc is as new as the builder's or newer: CI builds it on Ubuntu
-# 22.04. Writes OUTPUT-DIR/Gemel-<version>-<arch>.AppImage, and
+# 22.04. The archive has the same gemel and gemel-fsmonitor, for machines
+# without a desktop. Writes OUTPUT-DIR/Gemel-<version>-<arch>.AppImage,
+# OUTPUT-DIR/gemel-<version>-linux-<arch>.tar.gz, and
 # OUTPUT-DIR/THIRD-PARTY-LICENSES, which the Flatpak's build takes.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -75,3 +77,13 @@ install -D -m 644 LICENSE NOTICE "$out/THIRD-PARTY-LICENSES" -t "$app/usr/share/
 image=$out/Gemel-$version-$arch.AppImage
 ARCH=$arch "$tool" --appimage-extract-and-run --runtime-file "$runtime" "$app" "$image"
 echo "wrote $image"
+
+# The command line alone.
+name=gemel-$version-linux-$arch
+cli=$work/$name
+rm -rf "$cli"
+mkdir -p "$cli"
+install -m 755 "$bin/gemel" "$bin/gemel-fsmonitor" "$cli/"
+install -m 644 LICENSE NOTICE "$out/THIRD-PARTY-LICENSES" "$cli/"
+tar -czf "$out/$name.tar.gz" -C "$work" "$name"
+echo "wrote $out/$name.tar.gz"

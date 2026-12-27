@@ -22,16 +22,20 @@ fn helper() -> PathBuf {
     if let Some(p) = std::env::var_os("GEMEL_REFERENCE_FSMONITOR") {
         return p.into();
     }
-    // This test runs from target/<profile>/deps.
+    // This test runs from a directory below target/<profile>, which one
+    // depends on Cargo's version: deps, or build/<package>/<hash>/out.
+    let name = format!("gemel-fsmonitor{}", std::env::consts::EXE_SUFFIX);
     let exe = std::env::current_exe().unwrap();
-    let dir = exe.parent().unwrap().parent().unwrap();
-    let p = dir.join(format!("gemel-fsmonitor{}", std::env::consts::EXE_SUFFIX));
-    assert!(
-        p.exists(),
-        "{} is missing: build it with `cargo build -p gemel-fsmonitor`",
-        p.display()
-    );
-    p
+    exe.ancestors()
+        .skip(1)
+        .map(|dir| dir.join(&name))
+        .find(|p| p.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "no {name} above {}: build it with `cargo build -p gemel-fsmonitor`",
+                exe.display()
+            )
+        })
 }
 
 /// Two replicas with the same tree, synchronised, and `watch` set.

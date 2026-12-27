@@ -260,6 +260,12 @@ There is one PR per phase, cut from `main` and merged before the next phase star
 **Found on the way (2026-10-30):**
 - **ssh's last words, when it fails:** on macOS the terminal is revoked as ssh exits, so its reader can reach the end before the failure is known. OCaml then sends what wasn't shown to standard error, and its warning is empty. `gemel-rpc`'s `handle_password_requests` keeps it for the warning instead, or for standard error if the connection is up. `terminal.rs`'s `what_ssh_said_last_is_kept_when_it_fails` failed about one run in five from this.
 
+**Found on the way (2026-12-27),** trying gemel between two computers:
+- **A test's helper programs:** Cargo 1.100 puts test programs in `target/<profile>/build/<package>/<hash>/out`, not `target/<profile>/deps`, so `gemel-engine`'s `watch` and `gemel-gui`'s `scenarios` didn't find `gemel-fsmonitor` and `gemel-oracle`. They now look in each directory above their own.
+- **Names equal but for case:** `Os.allChildrenOf` leaves a directory's entries in the reverse of the order read, and gemel kept the order read. So of two such names, gemel's message had one and OCaml's the other. Fixed. The oracle never makes such names. A Mac's case-insensitive volume was synced with a case-sensitive one by hand, locally and over ssh, with gemel as the client, the server and both: names equal but for case, a rename that changes only the case, and accents composed and decomposed. All agree with 2.54.0.
+- **The command line for servers:** no Linux package had `gemel` without the graphical program. The AppImage's job now also makes `gemel-<version>-linux-x86_64.tar.gz`.
+- **Memory,** on macOS, 240,000 and 480,000 small files over ssh: about 2.5 KB a file at each end when nothing changed, and 3.8 KB at the client in the first sync. OCaml 2.54.0, with both replicas local, took a half to a quarter of gemel's. About 0.6 KB a file is live once the scan is done; the rest is the scan's peak, or freed memory the allocator keeps. Not addressed yet.
+
 ## Verification
 
 - **xattrs and ACLs:**

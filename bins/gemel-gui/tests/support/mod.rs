@@ -309,18 +309,23 @@ pub fn manager_rows(ui: &AppWindow) -> Vec<String> {
 /// How long a sync through the window may take.
 const SYNC: Duration = Duration::from_secs(120);
 
-/// The oracle's program, copied as the ssh shim: built next to the tests'
-/// programs when the workspace's tests are (`cargo test --workspace`).
+/// The oracle's program, copied as the ssh shim: built in target/<profile>
+/// when the workspace's tests are (`cargo test --workspace`). The tests'
+/// programs are in a directory below it, which one depends on Cargo's
+/// version: deps, or build/<package>/<hash>/out.
 pub fn oracle() -> PathBuf {
+    let name = format!("gemel-oracle{}", std::env::consts::EXE_SUFFIX);
     let exe = std::env::current_exe().unwrap();
-    let dir = exe.parent().unwrap().parent().unwrap();
-    let p = dir.join(format!("gemel-oracle{}", std::env::consts::EXE_SUFFIX));
-    assert!(
-        p.exists(),
-        "{} is missing: build it with `cargo build -p gemel-oracle`",
-        p.display()
-    );
-    p
+    exe.ancestors()
+        .skip(1)
+        .map(|dir| dir.join(&name))
+        .find(|p| p.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "no {name} above {}: build it with `cargo build -p gemel-oracle`",
+                exe.display()
+            )
+        })
 }
 
 /// How the scenarios run with replica `b` reached as `remote` says: over
