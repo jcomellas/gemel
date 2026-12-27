@@ -3,8 +3,13 @@
 A Rust port of the [Unison](https://github.com/bcpierce00/unison) file
 synchronizer, with a portable GUI for macOS, Linux and Windows.
 
-**Status:** early port. The foundation crates are done and tested against
-OCaml Unison:
+**Status:** usable. Local and remote syncs, the text interface, the graphical
+one, watch mode, extended attributes and ACLs work, and are tested against
+OCaml Unison. What is left of [milestone 5](docs/milestone-5-plan.md) is a
+person's pass through `gemel-gui` with a screen reader. To sync two
+computers, see [below](#syncing-two-computers).
+
+The foundation crates are done and tested against OCaml Unison:
 - `gemel-compat`: the Umarshal codec, the legacy OCaml hash, Unison's
   Unicode handling and the file-watcher protocol;
 - `gemel-base`: case modes, names, paths, preferences and profiles, the
@@ -34,8 +39,7 @@ thread) is done too, and so is the `gemel` program's text interface:
 menu, in raw mode or in a dumb terminal, and syncs, prints and logs as it
 does, in batch mode too; Ctrl-C and `SIGTERM` are handled as OCaml 5
 handles them. `-repeat` with an interval and the profile manager (`-i`) work as
-OCaml's do, and `-help` lists the options as OCaml's does, except
-`-acl` and `-xattrs`. On generated scenarios gemel ends as OCaml Unison
+OCaml's do, and `-help` lists the options as OCaml's does. On generated scenarios gemel ends as OCaml Unison
 does, and OCaml accepts the archives gemel writes. CI checks this on
 Linux, and Windows replays outcomes recorded from OCaml. Watch mode
 works too: `-repeat watch` syncs whenever `gemel-fsmonitor`, the file
@@ -55,8 +59,10 @@ Milestone 4 is done ([plan](docs/milestone-4-plan.md)): `gemel-gui`
 does what OCaml's GTK interface does, on macOS, Linux and Windows, with
 ssh's password prompts in the window and the profile manager, assistant
 and editor, and with `-ui text`, `-server` and `-socket` it is the same
-program as `gemel`. Synchronising xattrs and ACLs, and installers, are
-still to come.
+program as `gemel`.
+Milestone 5 is in progress ([plan](docs/milestone-5-plan.md)): extended
+attributes and ACLs are synchronised as OCaml does, with `xattrs = true`
+and `acl = true`, and there are packages for each system.
 
 The socket method has no authentication or encryption, as in OCaml
 Unison: anyone who can reach the port can read and write the server's
@@ -110,6 +116,64 @@ To build them yourself: `scripts/package-macos.sh` on macOS,
 (each script's header lists what it needs). Each package carries `LICENSE`,
 `NOTICE` (gemel's and Unison's notices, and where the source is) and
 `THIRD-PARTY-LICENSES` (the licences of the crates it is built with).
+
+## Syncing two computers
+
+gemel runs on both computers. The one you start it on, the client, reaches
+the other over ssh and runs `gemel -server` there. So you need gemel (or
+OCaml Unison 2.52 or later) on both, and an `ssh` from the client to the
+server that works.
+
+1. **Install gemel on both,** and check that the server's is found the way
+   the client will run it:
+
+   ```sh
+   ssh server gemel -version
+   ```
+
+   ssh runs commands with a shorter `PATH` than a login shell's, so a
+   `gemel` that works in the server's terminal may be "command not found"
+   here. Then give its full path as `servercmd`, below. On a Mac with
+   `Gemel.app` it is `/Applications/Gemel.app/Contents/MacOS/gemel`.
+
+2. **Write a profile** on the client, `~/.unison/work.prf`:
+
+   ```
+   root = /Users/me/Work
+   root = ssh://server//home/me/Work
+   ignore = Name .DS_Store
+   # Only if `ssh server gemel -version` doesn't find it:
+   #servercmd = /usr/local/bin/gemel
+   # If the server has OCaml Unison instead of gemel:
+   #servercmd = unison
+   ```
+
+   The two slashes after the server's name start an absolute path; with
+   one, the path is relative to the home directory there.
+
+3. **Sync:** `gemel work`, or choose the profile in `gemel-gui`. The first
+   sync has no history, so a file that differs between the two is a
+   conflict, and gemel asks which to keep. `gemel work -batch` asks
+   nothing and skips conflicts, and `gemel work -repeat watch` keeps
+   syncing as files change (it needs `gemel-fsmonitor` beside `gemel` on
+   both).
+
+- **Start small,** with a directory you have a backup of.
+- **A host name that changes:** the history (the archives in `~/.unison`)
+  is kept under each computer's host name. On a laptop whose name follows
+  the network (`mac.local`, then `mac.localdomain`), gemel then finds no
+  history, and treats the next sync as the first. OCaml Unison does the
+  same. Give the computer a fixed name: on a Mac,
+  `sudo scutil --set HostName mac`. The environment variable
+  `UNISONLOCALHOSTNAME` fixes the name for the command line alone:
+  `gemel-gui` doesn't see it when it is started from Finder or a menu, and
+  would keep a history of its own.
+- **Names that differ only in case** (`Note.txt` and `note.txt`) can't both
+  exist on a Mac's or Windows' usual disk. gemel skips them, and says so,
+  until you rename one on the Linux side.
+- **Memory:** about 2.5 KB for each file, on each computer, and up to 4 KB
+  on the client in the first sync: around 2.5 GB for a million files. It
+  is more than OCaml Unison uses.
 
 ## Compatibility goal (Tier A)
 
